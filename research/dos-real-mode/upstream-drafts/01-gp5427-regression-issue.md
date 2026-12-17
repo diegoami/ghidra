@@ -57,11 +57,11 @@ A real-mode MZ program shows the same thing at scale. Its code segments load at 
 above, so on master every near `CALL` and `JMP` in the program is mistargeted, and functions and
 cross-references land in segment `0000`.
 
-**Environment**
-
-- master `dcce2022b6` (2026-12-15) and patch `1ab7dcb0bb`: regressed;
-- release 12.2: correct for both tables above;
-- JDK 25, Linux x86_64.
+**Environment (please complete the following information):**
+ - OS: Ubuntu 24.04.5 LTS, x86_64
+ - Java Version: OpenJDK 25.0.5.1
+ - Ghidra Version: 12.3 DEV, `master` `dcce2022b6` (2026-12-15); `patch` `1ab7dcb0bb` has the same `ia.sinc`. The 12.2 release is correct.
+ - Ghidra Origin: locally built from `master` (`gradlew buildGhidra`); 12.2 is the official GitHub distro
 
 **Additional context**
 
