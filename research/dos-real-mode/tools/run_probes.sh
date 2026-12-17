@@ -24,11 +24,16 @@ for fx in relative-branches segment-start; do
   done
 done
 python3 -I "$HERE/tools/make_opcode_fixture.py" "$OUT/opcodes.bin"
-for mode in "Real Mode:1800" "Protected Mode:1000"; do
-  lang="${mode%%:*}"; seg="${mode#*:}"; tag="opcodes-${lang// /-}"
-  run opcodes "$OUT/$tag.log" -import "$OUT/opcodes.bin" -loader BinaryLoader \
-    -loader-baseAddr "$seg:0000" -processor "x86:LE:16:$lang" -noanalysis \
-    -postScript ProbeOpcodes.java "$seg"
+python3 -I "$HERE/tools/make_opsize_fixture.py" "$OUT/opsize.bin"
+# <language>|<image>|<load base>|<disassembly start>|<result tag>
+for spec in "x86:LE:16:Real Mode|opcodes.bin|1800:0000|1800:0100|opcodes-Real-Mode" \
+            "x86:LE:16:Protected Mode|opcodes.bin|1000:0000|1000:0100|opcodes-Protected-Mode" \
+            "x86:LE:32:default|opsize.bin|0x401000|0x401100|opsize-32" \
+            "x86:LE:64:default|opsize.bin|0x140001000|0x140001100|opsize-64"; do
+  IFS='|' read -r lang image base start tag <<< "$spec"
+  run opcodes "$OUT/$tag.log" -import "$OUT/$image" -loader BinaryLoader \
+    -loader-baseAddr "$base" -processor "$lang" -noanalysis \
+    -postScript ProbeOpcodes.java "$start"
   { printf 'address\tinstruction\tflows\n'; grep -o 'OPC.*' "$OUT/$tag.log" | sed 's/^OPC\t//; s/ *(GhidraScript) *$//'; } > "$OUT/$tag.tsv"
 done
-rm -f "$OUT/opcodes.bin"
+rm -f "$OUT/opcodes.bin" "$OUT/opsize.bin"

@@ -92,9 +92,15 @@ The supplementary opcode fixture (`tools/make_opcode_fixture.py`) is a 1 KiB raw
 (Real Mode) and at `1000:0000` (Protected Mode), with no analysis, and disassembled from
 `:0100`.
 
+The operand-size fixture (`tools/make_opsize_fixture.py`) guards upstream #7418's fix. It is a
+1 KiB raw image of `66`-prefixed `E8`, `0F 84` and `E9` rel16 branches, plus an unprefixed `E8`
+rel32 control. It is loaded at `0x401000` (`x86:LE:32:default`) and at `0x140001000`
+(`x86:LE:64:default`). Per the Intel SDM, the prefixed targets are truncated to 16 bits
+(`0x1200`, `0x1300`, `0x1310`).
+
 ## Results
 
-Every table below comes from the files in `results/`. Two fresh runs gave identical TSVs.
+Every table below comes from the files in `results/`. The 12.2 and master MZ and opcode TSVs were identical across three fresh runs.
 
 ### A. Relative branches: `relative-branches` fixture plus the `segment-start` near-call control
 
@@ -189,13 +195,45 @@ Read-only survey of `NationalSecurityAgency/ghidra`. Quotes are as rendered by G
 
 On record, no maintainer has commented on #9392, #9849, #9856 or #10346.
 
+## Fix for the GP-5427 regression
+
+Branch `claude/x86-16-rel16-regression`, a single commit `ca5b673442` on top of `master`
+`dcce2022b`. It changes one file, `ia.sinc`:
+
+```
+jmpRel16: reloc is prefix_66=0 & simm16 [ reloc=((inst_next >> 16) << 16) | ((inst_next + simm16) & 0xffff); ] ...
+jmpRel16: reloc is prefix_66=1 & simm16 [ reloc=(inst_next+simm16) & 0xffff; ] ...
+```
+
+Every `jmpRel16` user requires `opsize=0`. Within it, `prefix_66` (set by a real `0x66` byte)
+separates the two cases:
+
+- **`prefix_66=0`**: 16-bit operands are the code segment's default, which happens only in the
+  16-bit languages. The pre-GP-5427 target computation is restored.
+- **`prefix_66=1`**: an operand-size override in 32/64-bit code. GP-5427's 16-bit truncation is
+  kept.
+
+The patch deliberately does not touch defect A's crossing/wrap error, which is the subject of
+separate open upstream PRs.
+
+Verification against the patched master build (`results/fix-ca5b673442/`):
+
+| check | outcome |
+| --- | --- |
+| SLEIGH compile (`x86`, `x86-64`) | succeeds; `-u -t` warnings identical to master after line-number normalization |
+| `gradlew :x86:sleighCompile` | BUILD SUCCESSFUL |
+| MZ fixtures (load and analysis TSVs, both runs) | byte-identical to 12.2 |
+| Real/Protected Mode opcode fixture (`E8`, `E9`, `0F 84`, `EB`) | byte-identical to 12.2; all targets correct |
+| 32-bit and 64-bit `66`-prefixed fixture | byte-identical to master: `0x1200`, `0x1300`, `0x1310` (12.2 had the un-truncated `0x401200`, …) |
+
+In 64-bit mode, the `66 0F 84` at `+0x109` is not decoded by 12.2, master or the fix. The
+unprefixed control `E8` before it decodes identically in all three.
+
 ## Implications for the contribution plan (not decided here)
 
 1. Before any older defect, the GP-5427 regression is the most time-sensitive and most broadly
    useful report. It affects every real-mode and 16-bit protected-mode program and is about to
-   ship in a patch release. The smallest correct fix restores the pre-GP-5427 page formula for
-   16-bit address spaces and keeps `& 0xffff` only for 16-bit operand size in 32/64-bit code.
-   Its design needs verification against 32-bit `66 E8` and long mode.
+   ship in a patch release. The fix above is the smallest correct change found so far.
 2. Defect A's long-standing wrap/crossing error has several competing designs upstream:
    #9856 (context), #10346 (segmented address) and #8521/#9703 (CS register). A further
    independent patch would duplicate open work. Independent fixtures and measurements of those

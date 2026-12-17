@@ -1,0 +1,6 @@
+kind	listing	source	decoded	instruction	expected_target	flows	flow_refs	verdict	block	cs	function
+branch	0020:0010	1020:0010(0x10210)	auto	CALL 0x1000:0216	0x10216	1020:0016(0x10216)	1020:0016(0x10216)	correct	CODE_2@1020:0000	1020	FUN_1020_0000@1020:0000
+routine	0010:0000	1000:0100(0x10100)	decoded	seven_byte_far_routine	-	-	-	function-entry	CODE_0@1000:0000	1000	FUN_1000_0100@1000:0100
+routine	0020:0000	1000:0200(0x10200)	decoded	unaffected_neighbor	-	-	-	function-entry	CODE_2@1020:0000	1020	FUN_1020_0000@1020:0000
+routine	0020:0010	1000:0210(0x10210)	decoded	ordinary_source	-	-	-	no-function-entry	CODE_2@1020:0000	1020	FUN_1020_0000@1020:0000
+routine	0020:0016	1000:0216(0x10216)	decoded	ordinary_target	-	-	-	function-entry	CODE_2@1020:0000	1020	FUN_1020_0016@1020:0016
