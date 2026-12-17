@@ -310,7 +310,9 @@ Assessment:
 - Without far-call evidence it is still the old byte scan, so the data and far-pointer cases stay
   wrong.
 
-These are review points for #9849, not reasons to write a competing patch. Two refinements
+The owner posted these results as a review comment on upstream PR 9849 on 2026-12-17
+(`upstream-drafts/03-pr9849-review.md`). They are review points for #9849, not reasons to
+write a competing patch. Two refinements
 look worth suggesting:
 
 1. Don't extend the fallback scan to `CA`.
