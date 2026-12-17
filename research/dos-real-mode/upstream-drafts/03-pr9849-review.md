@@ -3,8 +3,8 @@ CALL/JMP target").
 
 ---
 
-I ran this PR against the unmodified loader on two real-mode DOS games, the commercial titles
-Goal 2 and One-Nil:
+I ran this PR against the unmodified loader on two real-mode DOS games from the 1990s, *goal
+(version 2)* (New Era Software, 1993) and *One-Nil* (Wizard, 1995/96):
 
 - **Base:** `master` `dcce2022b6` plus #10547, the fix for the GP-5427 rel16 regression
   (#10546), so that near branches decode as in 12.2.
@@ -18,7 +18,7 @@ preceding block:
 
 | program | segment | stock block start | with this PR | routine after analysis |
 | --- | --- | --- | --- | --- |
-| Goal 2 | `2138` (Ghidra `3138`) | `3138:0007`; 7 bytes joined to `2771` | `3138:0000` | `FUN_3138_0000`, CS `3138` (stock: `FUN_2771_9c70`, CS `2771`) |
+| goal (version 2) | `2138` (Ghidra `3138`) | `3138:0007`; 7 bytes joined to `2771` | `3138:0000` | `FUN_3138_0000`, CS `3138` (stock: `FUN_2771_9c70`, CS `2771`) |
 | One-Nil | `2316` (Ghidra `3316`) | `3316:0005`; 5 bytes joined to `2b55` | `3316:0000` | `FUN_3316_0000`, CS `3316` (stock: `FUN_2b55_7c10`, CS `2b55`) |
 
 **It also moves one boundary that the stock loader had right.** In One-Nil, segment `245A`
