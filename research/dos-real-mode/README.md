@@ -5,7 +5,9 @@ upstream change. It holds a reproduction harness, its text results and the basel
 fix work is measured against. It contains no game executable, no game bytes and no private
 analysis database.
 
-Recorded 2026-12-17.
+Recorded 2026-12-17. Tracking issues in this fork: diegoami/ghidra#3 (baseline), diegoami/ghidra#1
+(rel16 targets and the GP-5427 regression), diegoami/ghidra#2 (MZ segment start). The texts they
+were filed from are in `issue-drafts/`.
 
 ## Summary
 
