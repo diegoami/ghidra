@@ -6,14 +6,14 @@ them, and it does not write upstream.
 
 | file | what | where it would go |
 | --- | --- | --- |
-| `01-gp5427-regression-issue.md` | bug report for the GP-5427 rel16 regression (fork issue 1) | a new upstream issue |
+| `01-gp5427-regression-issue.md` | bug report for the GP-5427 rel16 regression (fork issue 1) | **filed** by the owner as upstream issue 10546 on 2026-12-17 (an earlier text, without the 9392/9677 paragraph) |
 | `02-gp5427-regression-pr.md` | description for a PR carrying the fix `ca5b673442` | a new upstream PR, opened after the issue |
 | `03-pr9849-review.md` | results of upstream PR 9849 on two real executables (fork issue 2) | a comment on upstream PR 9849 |
 
 Before posting:
 
 - **Order and timing.** File the issue before the PR, and put its number into the PR's
-  "Fixes #" line. GP-5427 is milestoned for 12.2.1, so the regression ships with that release
+  "Fixes #" line (done: 10546). GP-5427 is milestoned for 12.2.1, so the regression ships with that release
   unless it is reported first. On 2026-12-17, 12.2.1 had not been released, and no upstream
   issue or PR reported the regression.
 - **Commit hygiene for the PR.** Upstream CONTRIBUTING.md asks for one squashed commit, no

@@ -26,7 +26,8 @@ operand-size-16 branch in 32-bit flat code, which is the subject of #7418. In
 segment/selector part.
 
 Unless it is changed first, the regression ships in the next patch release. At the time of
-recording, no upstream issue or pull request reported it.
+recording, no upstream issue or pull request reported it. The owner filed it as upstream issue
+10546 on 2026-12-17; the fix is on fork branch `x86-16-rel16-regression` (fork PR #5, a preview).
 
 ## Exact revisions
 

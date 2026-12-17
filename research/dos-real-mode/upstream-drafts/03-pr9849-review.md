@@ -7,7 +7,7 @@ I ran this PR against the unmodified loader on two real-mode DOS games, the comm
 Goal 2 and One-Nil:
 
 - **Base:** `master` `dcce2022b6` plus a one-constructor x86 fix for the GP-5427 rel16
-  regression (issue #<issue number>), so that near branches decode as in 12.2.
+  regression (#10546), so that near branches decode as in 12.2.
 - **PR build:** that base with `6da503c8cb` cherry-picked. Only `MzLoader*.class` differ in
   `Base.jar`.
 - **Runs:** both games on both builds, loader-only and with full default analysis.

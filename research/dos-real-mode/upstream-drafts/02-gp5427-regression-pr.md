@@ -6,7 +6,7 @@ commit on `dcce2022b6`.
 
 ---
 
-Fixes #<issue number>
+Fixes #10546
 
 GP-5427 changed every 16-bit near `CALL`, `JMP` and `Jcc` to compute
 `(inst_next + simm16) & 0xffff`. That is right for an operand-size override in 32/64-bit code,
