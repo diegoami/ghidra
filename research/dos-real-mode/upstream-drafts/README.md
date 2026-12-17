@@ -10,7 +10,7 @@ upstream, the owner posted; the table says what.
 | `02-gp5427-regression-pr.md` | description for a PR carrying the fix `ca5b673442` | **opened** by the owner as upstream PR 10547 on 2026-12-17, from fork branch `x86-16-rel16-regression` |
 | `03-pr9849-review.md` | results of upstream PR 9849 on two real executables (fork issue 2) | **posted** by the owner as a comment on upstream PR 9849 on 2026-12-17; its text matches this draft |
 
-Before posting:
+Notes from preparing them (all three are now posted; status in `../README.md`, "Status and open work"):
 
 - **Order and timing.** File the issue before the PR, and put its number into the PR's
   "Fixes #" line (done: 10546). GP-5427 is milestoned for 12.2.1, so the regression ships with that release

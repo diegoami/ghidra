@@ -7,7 +7,8 @@ analysis database.
 
 Recorded 2026-12-17. Tracking issues in this fork: diegoami/ghidra#3 (baseline), diegoami/ghidra#1
 (rel16 targets and the GP-5427 regression), diegoami/ghidra#2 (MZ segment start). The texts they
-were filed from are in `issue-drafts/`.
+were filed from are in `issue-drafts/`. Current state and open work: [Status and open
+work](#status-and-open-work); working rules: [Working rules](#working-rules).
 
 ## Summary
 
@@ -195,7 +196,7 @@ Read-only survey of `NationalSecurityAgency/ghidra`. Quotes are as rendered by G
 | PR #6414 (2024) | merged | Preserves the block source name in `adjustSegmentStarts`. |
 | #5320, #6277, #5970 | closed | Earlier `adjustSegmentStarts`/MzLoader fixes (overlay header, Program Tree sync, unsigned segments). |
 
-On record, no maintainer has commented on #9392, #9849, #9856 or #10346.
+On record (rechecked 2026-12-17), no maintainer has commented on #9392, #9849, #9856 or #10346.
 
 ## Fix for the GP-5427 regression
 
@@ -323,21 +324,83 @@ look worth suggesting:
 In the two games, `near-helper-first` occurs once and `data-ca` never; the other cases were not
 measured beyond them.
 
-## Implications for the contribution plan (not decided here)
+## Status and open work
 
-1. Before any older defect, the GP-5427 regression is the most time-sensitive and most broadly
-   useful report. It affects every real-mode and 16-bit protected-mode program and is about to
-   ship in a patch release. The fix above is the smallest correct change found so far.
-2. Defect A's long-standing wrap/crossing error has several competing designs upstream:
-   #9856 (context), #10346 (segmented address) and #8521/#9703 (CS register). A further
-   independent patch would duplicate open work. Independent fixtures and measurements of those
-   designs may be more valuable.
-3. Defect B is the subject of open PR #9849. Its approach (far-target evidence) fixes the E041
-   fixture and both original-game cases (confirmed on the executables). It also moves One-Nil
-   `245A`'s first routine into the wrong block; see the evaluation above. Drafts of the
-   upstream texts (a GP-5427 issue, a PR and a review comment on #9849) are in `upstream-drafts/`.
-4. CONTRIBUTING.md asks for AI-assisted tests only where they extend an existing test file.
-   Upstream currently has no MzLoader tests and no real-mode decoder tests.
+Checked 2026-12-17 ~03:30 UTC. Upstream `master` was still `dcce2022b6` and `patch` was still
+`1ab7dcb0bb`.
+
+**Posted upstream.** The owner posted all three items under their own account, from the texts in
+`upstream-drafts/`. None had a maintainer response at the time of checking.
+
+| item | what | state |
+| --- | --- | --- |
+| upstream issue 10546 | the GP-5427 regression, with the byte repro and why it is not a duplicate of 9392 or 9677 | open, no labels, no comments |
+| upstream PR 10547 | the `ia.sinc` fix, "Fixes #10546". Its head is fork branch `x86-16-rel16-regression`: one commit, `a8f9e4ceac`, authored by the owner with no Claude trailers, on `dcce2022b6`. Its tree is identical to `ca5b673442`. | open, maintainer edits allowed, no review |
+| comment on upstream PR 9849 | the private-game results (`results/private-games/pr9849.md`) | posted; the PR is still Triage, assigned to ryanmkurtz, with no maintainer comment |
+
+**Fork bookkeeping.**
+
+- Fork PR #5 previewed PR 10547 and is closed.
+- Fork PR #4 is an older draft of `ca5b673442` on `claude/x86-16-rel16-regression`. It is still
+  open, and its text ("not submitted upstream") is stale. Close it or update it when the owner
+  says so.
+- Fork issues #1, #2 and #3 are open. Issue #2 has a comment with the private-game result.
+
+**Open work, in order:**
+
+1. **Watch PR 10547 and issue 10546.**
+   - Draft any reply for the owner to post.
+   - If a maintainer asks for changes, commit them to `x86-16-rel16-regression`, authored by the
+     owner and squashed as CONTRIBUTING.md asks.
+   - Don't delete that branch while the PR is open.
+   - If upstream changes `jmpRel16` or GP-5427 itself, re-run the fixtures (see Reproduce) on the
+     new master before answering.
+   - 12.2.1 had not shipped. If it ships with GP-5427 and without the fix, the issue's "not in a
+     release yet" line becomes wrong. Draft a short update for the owner.
+2. **Watch PR 9849** for the author's or a maintainer's response to the `245A` finding.
+   - Re-running a revised version of the PR on the two games needs the owner's machine (see
+     below).
+   - The synthetic segment fixtures (`tools/make_segment_fixtures.py`) can be re-run anywhere.
+3. **Defect A (the wrap/crossing error) is undecided.** Upstream has competing designs: #9856
+   (context), #10346 (segmented address) and #8521/#9703 (the CS register). The earlier
+   assessment stands: another independent patch would duplicate open work, and fixtures or
+   measurements of those designs may be more useful. The owner has not chosen.
+4. **Tests are not planned.** CONTRIBUTING.md accepts AI-assisted unit tests only where they
+   extend an existing test file, and upstream has no MzLoader tests or real-mode decoder tests.
+
+**Where the private evaluation lives.** The two-game runs exist only on the owner's WSL
+machine, in `~/pr9849-eval/`, outside every git checkout. That directory holds:
+
+- `inputs/`: the unpacked executables;
+- `install_fix/` and `install_pr/`: the two Ghidra installs;
+- `src/`: the clone with the local branch `eval/pr9849`, never pushed;
+- `out/` and `logs/`: the raw TSVs and logs whose SHA-256 values `results/private-games/pr9849.md`
+  lists;
+- `scripts/`: `model.py`, the reference model of both loader versions, and `ProbeAt.java` and
+  `ProbeRefs.java`.
+
+A cloud session cannot reproduce these runs, and must not try to fetch the games.
+
+## Working rules
+
+The owner set these for this work:
+
+- **Private material.** Never commit or upload original executables, byte dumps, Ghidra
+  projects or raw logs, to any repository, issue or PR. Public output is limited to segment
+  addresses, block names, starts, lengths, counts and SHA-256 values. The game repositories
+  (goal2-archaeology, onenil-archaeology), their pins and their evidence are read-only from here.
+- **No upstream writes.** Claude writes to GitHub only in `diegoami/ghidra`, and checks the
+  owner/repo before every write. It does not open issues or PRs, comment or react on
+  NationalSecurityAgency/ghidra. The owner posts upstream texts themselves.
+- **Upstream references.** In fork issues, fork PRs and commit messages, write upstream items as
+  plain text ("upstream PR 9849"), never as `owner/repo#N`, which creates a backlink on the
+  upstream item. A bare `#N` in a fork issue resolves to a fork number.
+- **Handing over a draft.** Paste its final text into the chat. `raw.githubusercontent.com`
+  caches files for 5 minutes, so a copy taken from there right after a push can be stale. Issue
+  10546 was first filed from such a copy, without its last paragraph.
+- **Claims in upstream texts.** Every claim must be checked against the run outputs or the
+  listings. Don't infer more than the evidence shows. For example, the compiler is documented
+  for goal (Turbo Pascal) but not for One-Nil, and "commercial" was not supported by any source.
 
 ## Limitations
 
@@ -348,7 +411,8 @@ measured beyond them.
 - Master was built locally with BSim's PostgreSQL extension and GhidraDev omitted. Both are
   unrelated to the code under test.
 - Prior-art survey quotes come from GitHub's rendered pages through a read-only fetch.
-- Original-game measurements (Goal2 and One-Nil) are not repeated here. See diegoami/rea#2,
+- Original-game measurements (Goal2 and One-Nil) appear here only as the sanitized PR 9849
+  summary in `results/private-games/pr9849.md`. For everything else, see diegoami/rea#2,
   diegoami/goal2-archaeology#751 and diegoami/onenil-archaeology#598.
 
 ## Reproduce
