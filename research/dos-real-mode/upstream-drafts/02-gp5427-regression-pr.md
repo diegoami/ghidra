@@ -1,8 +1,8 @@
 **Title:** x86: restore 16-bit code segment rel16 branch targets
 
-**Branch to open it from:** a branch holding only a re-authored, squashed copy of `ca5b673442`
-on top of current upstream `master`. The fork branch `claude/x86-16-rel16-regression` is that
-commit on `dcce2022b6`.
+**Branch to open it from:** fork branch `x86-16-rel16-regression`. It holds one commit,
+`a8f9e4ceac`, authored by the owner without trailers, on upstream `master` `dcce2022b6`; its
+tree is identical to `ca5b673442`. Fork PR #5 previews it.
 
 ---
 

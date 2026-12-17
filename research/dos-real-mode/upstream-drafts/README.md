@@ -1,8 +1,8 @@
 # Upstream drafts (not posted)
 
 These are texts for the repository owner to review, edit and post upstream under their own
-account. Nothing here has been posted to NationalSecurityAgency/ghidra. Claude Code prepared
-them, and it does not write upstream.
+account. Claude Code prepared them, and it does not write upstream. Whatever has been posted
+upstream, the owner posted; the table says what.
 
 | file | what | where it would go |
 | --- | --- | --- |
