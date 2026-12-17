@@ -70,7 +70,13 @@ cross-references land in segment `0000`.
   `66`-prefixed branch in 32/64-bit code keeps GP-5427's behaviour: with `66 E8`, `66 0F 84`
   and `66 E9` in `x86:LE:32:default` at `0x401100`, the targets stay `0x1200`, `0x1300` and
   `0x1310`. The 16-bit languages get the 12.2 computation back.
-- This is separate from the long-standing real-mode defect, in which a branch crossing a linear
-  64 KiB boundary or wrapping IP gets a target 0x10000 away (#981, #4074, #9122, #9392, and
-  PRs #9856 and #10346). The fix proposed here does not try to address that defect. It only
-  restores 12.2's behaviour.
+- **Not a duplicate of #9392.** That issue is the long-standing real-mode defect, reported
+  against master before GP-5427 was merged: a branch that crosses a linear 64 KiB boundary or
+  wraps IP gets a target 0x10000 away, while ordinary branches are correct. It is also reported
+  in #981, #4074 and #9122, and PRs #9856 and #10346 address it. This issue is new since
+  GP-5427, and it affects every rel16 branch outside segment/selector `0000`, including the
+  ordinary ones. The fix proposed here only restores 12.2's behaviour and leaves #9392 as it
+  is. A fix for #9392 that computes in-segment targets would also cover this regression.
+- **Not a duplicate of #9677** either. That issue is about emulation: the missing `segment`
+  user op, and CS handling in `RETF imm16`, `IRET` and indirect far branches. It does not
+  involve the near `jmpRel16` targets.
