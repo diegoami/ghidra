@@ -105,6 +105,15 @@ evidence is in `../results/private-games/pr9849.md`:
 
 ## C. Polite follow-up: hold for now
 
+**Update, 2026-12-17 21:05 UTC.** The 12.2.1 ChangeHistory on `patch` lists GP-5427, so release
+preparation has started. Within about 7 hours, issue 10546 and PR 10547 were assigned to
+GhidorahRex, who wrote GP-5427. The issue body already says the regression would ship in 12.2.1.
+The note below would repeat that, so it stays on hold.
+
+Post it only if a `Ghidra_12.2.1_build` tag or release appears while PR 10547 is still unreviewed,
+or a maintainer asks about timing. If 12.2.1 ships without the fix, update the issue body's
+release line instead, as described at the end of this section.
+
 Don't post a nudge yet. CONTRIBUTING.md asks for patience and a polite inquiry only after a
 reasonable time. The one exception is timing: if a `Ghidra_12.2.1_build` tag appears, or the
 12.2.1 release is being prepared, while #10547 is still unreviewed, this short comment on #10546

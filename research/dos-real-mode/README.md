@@ -326,21 +326,28 @@ measured beyond them.
 
 ## Status and open work
 
-Checked 2026-12-17 ~03:35 UTC, read-only. Upstream `master` was still `dcce2022b6` and `patch`
-was still `1ab7dcb0bb`. There was no `Ghidra_12.2.1_build` tag. The PR 10547 head was still
-`a8f9e4ceac`, and the PR 9849 head was still `6da503c8cb`.
+Checked 2026-12-17 21:05 UTC, read-only.
 
-On all three items: no maintainer or author response, and no labels or assignee on 10546/10547.
-Issue 10546's truncated body has been corrected by the owner. Replies for likely questions are drafted in
-`upstream-drafts/04-followups.md`.
+- **Branches.** Upstream `master` is now `795a611813` and `patch` is now `2dbc7e26ac`. Neither
+  changes `ia.sinc` or `MzLoader.java` relative to `dcce2022b6`. `jmpRel16` still has GP-5427's
+  form, and PR 10547 still applies cleanly.
+- **12.2.1 is being prepared.** `patch` has the 12.2.1 ChangeHistory (commits `6e19795147` and
+  `bc3741b914`, 2026-12-16, "December 2026"). It lists "Corrected address calculation for x86
+  `CALL rel16` instruction variant. (GP-5427, Issue #7418)". No `Ghidra_12.2.1_build` tag exists
+  yet.
+- **Triage.** Issue 10546 and PR 10547 were triaged at 10:30 UTC: labels `Feature: Processor/x86`
+  and `Status: Triage`, both assigned to GhidorahRex, the author of GP-5427. There are no comments
+  and no review.
+- **PR 9849** is unchanged: head `6da503c8cb`, Triage, assigned to ryanmkurtz, with no reply to
+  the owner's comment.
 
 **Posted upstream.** The owner posted all three items under their own account, from the texts in
 `upstream-drafts/`. None had a maintainer response at the time of checking.
 
 | item | what | state |
 | --- | --- | --- |
-| upstream issue 10546 | the GP-5427 regression, with the byte repro and why it is not a duplicate of 9392 or 9677 | open, no labels, no comments. The body was truncated at "It does not". The owner edited it at 03:36 UTC, and it now matches the draft exactly (checked against the search API's raw body and the rendered page). |
-| upstream PR 10547 | the `ia.sinc` fix, "Fixes #10546". Its head is fork branch `x86-16-rel16-regression`: one commit, `a8f9e4ceac`, authored by the owner with no Claude trailers, on `dcce2022b6`. Its tree is identical to `ca5b673442`. | open, maintainer edits allowed, no review |
+| upstream issue 10546 | the GP-5427 regression, with the byte repro and why it is not a duplicate of 9392 or 9677 | open; triaged 12-17 10:30 UTC (Processor/x86, Triage, assigned GhidorahRex); no comments. The body was truncated at "It does not". The owner edited it at 03:36 UTC, and it now matches the draft exactly (checked against the search API's raw body and the rendered page). |
+| upstream PR 10547 | the `ia.sinc` fix, "Fixes #10546". Its head is fork branch `x86-16-rel16-regression`: one commit, `a8f9e4ceac`, authored by the owner with no Claude trailers, on `dcce2022b6`. Its tree is identical to `ca5b673442`. | open, maintainer edits allowed; triaged 12-17 10:30 UTC (Processor/x86, Triage, assigned GhidorahRex); no review |
 | comment on upstream PR 9849 | the private-game results (`results/private-games/pr9849.md`) | posted; the PR is still Triage, assigned to ryanmkurtz, with no maintainer comment |
 
 **Fork bookkeeping.**
