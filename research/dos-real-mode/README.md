@@ -276,8 +276,14 @@ other table is byte-identical to the fix build.
 - Goal2 `code/seg_0000_01.asm` has `0014  9A 00 00 38 21  call far 2138:0000`.
 - One-Nil `code/seg_0000_01.asm` has `0019  9A 00 00 16 23  call far 2316:0000`.
 
-Both are relocated direct far calls to offset 0, so #9849 keeps both blocks whole. An owner run on
-the private executables is still needed to confirm this and to diff every other segment.
+Both are relocated direct far calls to offset 0, so #9849 keeps both blocks whole.
+
+**Owner run on the private executables** (`results/private-games/pr9849.md`):
+- Both cases are confirmed fixed, loader-only and after full analysis.
+- Across 27 segments, the PR changes 3 boundaries: 2 correctly (`2138`, `2316`) and 1
+  incorrectly. The wrong one is One-Nil `245A`: a 13-byte near helper at `245A:0000`, below
+  the lowest far target `000D`, is moved into `232A`. That is the `near-helper-first` case.
+- No `CA`-related change occurs, and no segment is wrong on both builds.
 
 **Supplementary edge cases** (`tools/make_segment_fixtures.py`, loader only,
 `results/segment-fixtures/verdicts.tsv`):
@@ -310,7 +316,8 @@ look worth suggesting:
    that the bytes below it are the previous segment's, for example that they continue code
    reachable from the previous block.
 
-How often each case occurs in real programs is unmeasured.
+In the two games, `near-helper-first` occurs once and `data-ca` never; the other cases were not
+measured beyond them.
 
 ## Implications for the contribution plan (not decided here)
 
@@ -322,8 +329,9 @@ How often each case occurs in real programs is unmeasured.
    independent patch would duplicate open work. Independent fixtures and measurements of those
    designs may be more valuable.
 3. Defect B is the subject of open PR #9849. Its approach (far-target evidence) fixes the E041
-   fixture and, by the public listings, both original-game cases. It also changes the behaviour
-   for segments without that evidence; see the evaluation above.
+   fixture and both original-game cases (confirmed on the executables). It also moves One-Nil
+   `245A`'s first routine into the wrong block; see the evaluation above. Drafts of the
+   upstream texts (a GP-5427 issue, a PR and a review comment on #9849) are in `upstream-drafts/`.
 4. CONTRIBUTING.md asks for AI-assisted tests only where they extend an existing test file.
    Upstream currently has no MzLoader tests and no real-mode decoder tests.
 
