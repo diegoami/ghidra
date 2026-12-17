@@ -1,0 +1,5 @@
+block	start	end	length	linear_start	linear_end	initialized	cs_at_start
+CODE_0	1000:0000	1000:7fff	32768	0x10000	0x17fff	true	1000
+CODE_1	1800:0000	1800:ffff	65536	0x18000	0x27fff	true	1800
+CODE_2	2800:0000	2800:001f	32	0x28000	0x2801f	true	2800
+HEADER	HEADER::00000000	HEADER::0000002f	48	0x00000	0x0002f	true	

@@ -1,0 +1,11 @@
+kind	listing	source	decoded	instruction	expected_target	flows	flow_refs	verdict	block	cs	function
+branch	0800:0100	1800:0100(0x18100)	auto	CALL 0x1000:8200	0x18200	1800:0200(0x18200)	1800:0200(0x18200)	correct	CODE_1@1800:0000	1800	FUN_1800_0100@1800:0100
+branch	0800:1000	1800:1000(0x19000)	auto	CALL 0x1000:0f03	0x20f03	1000:0f03(0x10f03)	1000:0f03(0x10f03)	WRONG	CODE_1@1800:0000	1800	FUN_1800_1000@1800:1000
+branch	0800:FFF0	1800:fff0(0x27ff0)	auto	CALL 0x2000:8013	0x18013	2800:0013(0x28013)	2800:0013(0x28013)	WRONG	CODE_1@1800:0000	1800	FUN_1800_fff0@1800:fff0
+routine	0800:0100	1000:8100(0x18100)	decoded	ordinary_source	-	-	-	function-entry	CODE_1@1800:0000	1800	FUN_1800_0100@1800:0100
+routine	0800:0200	1000:8200(0x18200)	decoded	ordinary_target	-	-	-	function-entry	CODE_1@1800:0000	1800	FUN_1800_0200@1800:0200
+routine	0800:1000	1000:9000(0x19000)	decoded	crossing_source	-	-	-	function-entry	CODE_1@1800:0000	1800	FUN_1800_1000@1800:1000
+routine	0800:8F03	2000:0f03(0x20f03)	not-decoded	crossing_target	-	-	-	no-function-entry	CODE_1@1800:0000	1800	-
+routine	0800:FFF0	2000:7ff0(0x27ff0)	decoded	wrap_source	-	-	-	function-entry	CODE_1@1800:0000	1800	FUN_1800_fff0@1800:fff0
+routine	0800:0013	1000:8013(0x18013)	not-decoded	wrap_target	-	-	-	no-function-entry	CODE_1@1800:0000	1800	-
+routine	1800:0000	2000:8000(0x28000)	decoded	unaffected_neighbor	-	-	-	function-entry	CODE_2@2800:0000	2800	FUN_2800_0000@2800:0000

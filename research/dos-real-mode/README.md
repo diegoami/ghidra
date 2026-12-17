@@ -1,0 +1,228 @@
+# DOS real-mode analysis defects: baseline
+
+Fork-only research record for `diegoami/ghidra`. This directory is not part of any proposed
+upstream change. It holds a reproduction harness, its text results and the baseline that later
+fix work is measured against. It contains no game executable, no game bytes and no private
+analysis database.
+
+Recorded 2026-12-17.
+
+## Summary
+
+| | Ghidra 12.2 (release) | upstream `master` `dcce2022b` |
+| --- | --- | --- |
+| **A. Real-mode near relative branch targets** (`E8`/`E9`/`0F 8x` rel16) | Wrong only when the flow crosses a linear 64 KiB boundary or IP wraps; ordinary branches are correct. | **Every** rel16 branch in code above linear `0x10000` is wrong: the target is forced into segment `0000`. This is a regression from 12.2. |
+| **A'. 16-bit Protected Mode rel16 targets** | Correct. | **Regressed**: the selector is dropped and every rel16 target lands in selector `0000`. |
+| **B. MZ segment start reassigned to the preceding block** (`MzLoader.adjustSegmentStarts`) | Present. | Present and unchanged. |
+
+The regression comes from **GP-5427** (`48fb92ed50`, merged to `patch` and `master` in
+`e01389e165` on 2026-12-11, "Closes #7418", milestone 12.2.1). It changes every 16-bit near
+`CALL`/`JMP`/`Jcc` to `jmpRel16 = (inst_next + simm16) & 0xffff`. That formula is right for an
+operand-size-16 branch in 32-bit flat code, which is the subject of #7418. In
+`x86:LE:16:Real Mode`, however, `inst_next` is a 20-bit linear address. In
+`x86:LE:16:Protected Mode` it is `selector << 16 | offset`. In both cases the mask discards the
+segment/selector part.
+
+Unless it is changed first, the regression ships in the next patch release. At the time of
+recording, no upstream issue or pull request reported it.
+
+## Exact revisions
+
+| item | value |
+| --- | --- |
+| fork `diegoami/ghidra` `master` | `dcce2022b68c68201787615fc0bb5942d5f0b5ea`, identical to upstream `master` |
+| upstream `master` | `dcce2022b68c68201787615fc0bb5942d5f0b5ea` (2026-12-15, "Merge remote-tracking branch 'origin/patch'") |
+| upstream `patch` | `1ab7dcb0bb6f22f1874ac0be029194def533c712` (contains GP-5427) |
+| Ghidra 12.2 tag | `Ghidra_12.2_build` = `8ca9077040cc43cd790babcfccf19475622a3e9a` |
+| Ghidra 12.1.4 tag | `Ghidra_12.1.4_build` = `8b6bbb857accdfa20dc5b2f5dea471178c2e9fbc` (source inspected only) |
+| fixtures | `diegoami/goal2-archaeology` `895f19eefda1943b280c5baa65a2b237948625d1`, `experiments/E041-ghidra-12-2/fixtures/` |
+
+## Toolchain
+
+| item | value |
+| --- | --- |
+| OS | Ubuntu 24.04.5 LTS, x86_64 |
+| JDK | OpenJDK `25.0.5.1+2-1-24.04.1-Ubuntu` (master and 12.2 both require Java 25) |
+| Gradle | 9.9.3, from the repository's `gradlew` |
+| native toolchain | gcc 13.3.0 |
+| Ghidra 12.2 | official `ghidra_12.2_PUBLIC_20261016.zip`, SHA-256 `2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67` (identical to E041) |
+| Ghidra master | built here with `gradlew buildGhidra -x ip -x :BSim:buildNatives`, giving `ghidra_12.3_DEV_20261217.zip`, `application.revision.ghidra=dcce2022b…` |
+
+Build notes for the master distribution:
+
+- Dependencies were fetched with `gradle/support/fetchDependencies.gradle`. Two downloads
+  were skipped: the PostgreSQL source tarball (BSim server natives) and Eclipse CDT (GhidraDev).
+  The sandbox's network policy blocks both hosts. Neither affects the x86 language or the MZ
+  loader.
+- Maven Central was reached through `repo1.maven.org`. `protoc` was pre-seeded into a local
+  Maven repository with SHA-1 checks. No repository source file was changed.
+- `-x :BSim:buildNatives` omits only the BSim PostgreSQL extension. The decompiler and
+  SLEIGH natives were built.
+
+## Analysis configuration
+
+Each MZ run is a fresh project and a fresh import, using:
+
+- loader `MzLoader`
+- language `x86:LE:16:Real Mode`
+- compiler spec `default`
+- default load segment `1000`
+- default loader options
+- default auto-analysis options, with no `-analysisOptions` overrides
+- `-max-cpu 2`
+- no project setup script
+
+`ProbeLoad.java` runs as a pre-script, after loading and before analysis. It records the block
+partition and CS context. `ProbeAnalysis.java` runs as a post-script and records:
+
+- for each census branch: the instruction, `Instruction.getFlows()`, flow references, the
+  containing block, CS and the containing function
+- for each authored routine: decoding and function entries
+
+A second run (`force_true`) disassembles any census source that auto-analysis missed. In these
+fixtures none were missing.
+
+Expected targets are computed independently of Ghidra: `CS:((IP + length + signed displacement)
+mod 0x10000)`, with CS unchanged and listing segment `S` loaded at `S + 0x1000`.
+
+The supplementary opcode fixture (`tools/make_opcode_fixture.py`) is a 1 KiB raw image covering
+`E8`, `E9` and `0F 84` (rel16) and `EB` (rel8). It is loaded with `BinaryLoader` at `1800:0000`
+(Real Mode) and at `1000:0000` (Protected Mode), with no analysis, and disassembled from
+`:0100`.
+
+## Results
+
+Every table below comes from the files in `results/`. Two fresh runs gave identical TSVs.
+
+### A. Relative branches: `relative-branches` fixture plus the `segment-start` near-call control
+
+| case (listing) | expected | 12.2 flow | master flow |
+| --- | --- | --- | --- |
+| ordinary `0800:0100 → 0200` | `1800:0200` (`0x18200`) | `1800:0200` correct | `0000:8200` (`0x08200`) **wrong** |
+| 64 KiB crossing `0800:1000 → 8F03` | `1800:8f03` (`0x20f03`) | `1000:0f03` (`0x10f03`) wrong | `0000:0f03` (`0x00f03`) **wrong** |
+| IP wrap `0800:FFF0 → 0013` | `1800:0013` (`0x18013`) | `2800:0013` (`0x28013`) wrong | `0000:8013` (`0x08013`) **wrong** |
+| ordinary `0020:0010 → 0016` (segment-start fixture) | `1020:0016` (`0x10216`) | `1020:0016` correct | `0000:0216` (`0x00216`) **wrong** |
+
+The flow reference equals the flow in every cell. The 12.2 column reproduces E041's recorded
+12.2 results exactly.
+
+### A/A'. Opcode coverage
+
+| instruction | Real Mode 12.2 | Real Mode master | Protected Mode 12.2 | Protected Mode master |
+| --- | --- | --- | --- | --- |
+| `E8` CALL rel16 | `1800:0200` correct | `0000:8200` wrong | `1000:0200` correct | `0000:0200` wrong |
+| `E9` JMP rel16 | `1800:0210` correct | `0000:8210` wrong | `1000:0210` correct | `0000:0210` wrong |
+| `0F 84` JZ rel16 | `1800:0300` correct | not reached (preceding JMP leaves) | `1000:0300` correct | not reached |
+| `EB` JMP rel8 | `1800:0220` correct | not reached | `1000:0220` correct | not reached |
+
+In source, `jccRel16` uses the same `jmpRel16` subconstructor, and `rel8` is unchanged.
+
+12.2 renders the real-mode operand text in the default segment (for example
+`CALL 0x1000:8200`), while its flow is `1800:0200`. Compare flows, not rendered operands.
+
+### B. Segment start: `segment-start` fixture
+
+Immediately after loading, before any analysis, 12.2 and master produce the same partition:
+
+| block | start | end | length |
+| --- | --- | --- | --- |
+| `CODE_0` | `1000:0000` | `1000:0106` | 263 |
+| `CODE_1` | `1010:0007` | `1010:00ff` | 249 |
+| `CODE_2` | `1020:0000` | `1020:002f` | 48 |
+
+The seven-byte far routine at listing `0010:0000` (linear `0x10100`, ending in `CB` at offset 6)
+should start `CODE_1` at `1010:0000`. Instead, all seven bytes are joined to `CODE_0`. In both
+builds the routine becomes `FUN_1000_0100` with CS `1000`. The bytes are intact, but their block
+and CS are wrong. The `0020` neighbour, with no `CB` in its first 16 bytes, keeps its own block.
+
+In this fixture, a relocated `CALLF 0010:0000` targets that routine. A far-call target at offset 0
+of segment `0010` is direct evidence that byte 0 belongs to segment `0010`.
+
+## Root cause in source
+
+**A.** `Ghidra/Processors/x86/data/languages/ia.sinc`:
+
+```
+# initial public release (79d8f164f8, 2019-03-26) through 12.2:
+rel16: reloc is simm16 [ reloc=((inst_next >> 16) << 16) | ((inst_next + simm16) & 0xFFFF); ] ...
+# master since GP-5427 (all 16-bit near CALL/JMP/Jcc):
+jmpRel16: reloc is simm16 [ reloc=(inst_next+simm16) & 0xffff; ] ...
+```
+
+SLEIGH sees only the flat `inst_next`. The 12.2 form wraps within the linear 64 KiB page, which
+is correct only when CS is a multiple of `0x1000`. The master form wraps within linear
+`0x0000-0xFFFF`. Real-mode `currentCS` (`faf93508e6`, 2019-08-26) uses the same
+page-alignment assumption: `(inst_next >> 4) & 0xf000`.
+
+**B.** `MzLoader.adjustSegmentStarts()` dates from the initial public release. For each
+initialized block after the first, it takes the last byte `0xCB` among the first 16 bytes. It
+splits the block after that byte and joins the prefix to the previous block. It does not check
+that the byte decodes as `RETF`, or that the segment's offset 0 is a known far-call or entry
+target. In the current loader (`processMemoryBlocks`), the blocks themselves start at the
+paragraphs named by relocations, plus the load and initial-CS segments. The function body is byte-identical in 12.1.4, 12.2 and master: SHA-256
+`f1b104b4aa31e27494d3e6f983d1604509c49dd0ffa295ac65c0da65934a7457`, the same value E041
+recorded.
+
+## Prior upstream work
+
+Read-only survey of `NationalSecurityAgency/ghidra`. Quotes are as rendered by GitHub's web view.
+
+| item | state | relevance |
+| --- | --- | --- |
+| #981 (2019) Incorrect relative CALL decoding on x86-16 | open, Bug | Same defect A. User workarounds only; no team comment. |
+| #4074 (2022) Wrong call/jump address calculation in real mode | open | Same defect A. |
+| #9122 (2026) real-mode relative jumps/calls mistargeted | open | Same defect A (80C188 firmware). |
+| #9130 (2026) real-mode CS-relative addressing assumes 64 KiB-aligned segments | open | `currentCS` counterpart of A. |
+| #9392 (2026) rel16 wraps at the linear 64 KiB page instead of in CS | open, Triage, assigned GhidorahRex | Same defect A, with a synthetic repro. |
+| #7418 (2025) x86-32 `CALL rel16` should zero EIP's upper bits | **closed by GP-5427** (milestone 12.2.1) | The 32-bit fix that introduced the 16-bit regression. The thread never mentions real or protected mode. |
+| PR #4439 (2022) real-mode rel16 plus MZ segment table | closed, *Reason: Invalid* | caheckman: SLEIGH "only has access to the linear address… in real mode its impossible to generally recover the correct segment from just the linear address"; a plain `inst_next+simm16` "will fix some cases but break others". |
+| #5700 (2023) initial CS from the MZ header | open, Status: Internal | emteere sketched an unmerged `ia.sinc` change that splits CS out of real-mode decoding, plus an analyzer that assumes CS at function entry. |
+| PR #9393 (2026) rel16 without page wrap | closed by its author | Superseded by #9856. |
+| PR #9856 (2026) wrap real-mode rel16 in CS via a loader-set `cseg` context field | open, no review | Context-based design for A. Predates GP-5427; depends on #9849. |
+| PR #10346 (2026) derive the selector from the segmented instruction address | open, labelled | Alternative design for A. |
+| PR #8366, #8521, #9703 | open | Real-mode CS handling: stop recomputing CS and read the CS register instead. |
+| PR #9849 (2026) MzLoader: start a segment block at its lowest far CALL/JMP target | open, Loader/MZ, Triage, self-assigned by ryanmkurtz | Same defect B. Replaces the `CB` scan with relocated far-target evidence and handles `RETF imm16`. No maintainer review yet. |
+| PR #6414 (2024) | merged | Preserves the block source name in `adjustSegmentStarts`. |
+| #5320, #6277, #5970 | closed | Earlier `adjustSegmentStarts`/MzLoader fixes (overlay header, Program Tree sync, unsigned segments). |
+
+On record, no maintainer has commented on #9392, #9849, #9856 or #10346.
+
+## Implications for the contribution plan (not decided here)
+
+1. Before any older defect, the GP-5427 regression is the most time-sensitive and most broadly
+   useful report. It affects every real-mode and 16-bit protected-mode program and is about to
+   ship in a patch release. The smallest correct fix restores the pre-GP-5427 page formula for
+   16-bit address spaces and keeps `& 0xffff` only for 16-bit operand size in 32/64-bit code.
+   Its design needs verification against 32-bit `66 E8` and long mode.
+2. Defect A's long-standing wrap/crossing error has several competing designs upstream:
+   #9856 (context), #10346 (segmented address) and #8521/#9703 (CS register). A further
+   independent patch would duplicate open work. Independent fixtures and measurements of those
+   designs may be more valuable.
+3. Defect B is the subject of open PR #9849. That PR's approach (far-target evidence) matches
+   what the fixture shows. Validating it against these fixtures is the first step.
+4. CONTRIBUTING.md asks for AI-assisted tests only where they extend an existing test file.
+   Upstream currently has no MzLoader tests and no real-mode decoder tests.
+
+## Limitations
+
+- The fixtures are small, hand-authored and static. They establish loader and decoder facts, not
+  runtime behaviour.
+- 12.1.4 was not re-run. Its `rel16` line and `adjustSegmentStarts` are identical to 12.2's, and
+  E041 recorded identical 12.1.4/12.2 fixture results.
+- Master was built locally with BSim's PostgreSQL extension and GhidraDev omitted. Both are
+  unrelated to the code under test.
+- Prior-art survey quotes come from GitHub's rendered pages through a read-only fetch.
+- Original-game measurements (Goal2 and One-Nil) are not repeated here. See diegoami/rea#2,
+  diegoami/goal2-archaeology#751 and diegoami/onenil-archaeology#598.
+
+## Reproduce
+
+```bash
+research/dos-real-mode/tools/fetch_fixtures.sh /tmp/dos-fixtures
+JAVA_HOME=/path/to/jdk-25 research/dos-real-mode/tools/run_probes.sh \
+  /path/to/ghidra_install /tmp/dos-fixtures /tmp/dos-results
+```
+
+`fetch_fixtures.sh` downloads the fixtures at the pinned commit and regenerates them with
+their generator. It fails unless all four SHA-256 values match. `results/SHA256SUMS` lists
+the recorded TSVs.
