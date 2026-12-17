@@ -3,53 +3,69 @@ CALL/JMP target").
 
 ---
 
-I ran this PR against the unmodified loader on two real-mode DOS games from the 1990s, *goal
-(version 2)* (New Era Software, 1993) and *One-Nil* (Wizard, 1995/96):
+I ran this PR against the unmodified loader on two real-mode DOS executables: `GOAL.EXE` of
+*goal (version 2)* (New Era Software, 1993) and `1-0.EXE` of *One-Nil 96* (Wizard). Both are
+LZEXE-packed and were unpacked first.
 
-- **Base:** `master` `dcce2022b6` plus #10547, the fix for the GP-5427 rel16 regression
-  (#10546), so that near branches decode as in 12.2.
-- **PR build:** that base with `6da503c8cb` cherry-picked. Only `MzLoader*.class` differ in
-  `Base.jar`.
-- **Runs:** both games on both builds, loader-only and with full default analysis.
+- **Control build:** `master` `dcce2022b6` plus #10547, the fix for the GP-5427 rel16
+  regression (#10546), so that near branches decode as in 12.2.
+- **PR build:** the control with `6da503c8cb` cherry-picked. In `Base.jar`, only
+  `MzLoader.class` and `MzLoader$RelocationFixup.class` differ.
+- **Runs:** each executable on each build, loader-only (`-noanalysis`) and with default
+  auto-analysis.
 
-**It fixes the case it targets in both games.** Each has a short far routine at offset `0000` of
-a 16-byte segment, reached by a relocated `CALLF seg:0000`. The stock `CB` scan moved it into the
-preceding block:
+Addresses are given as listing segment (image paragraph) : offset. Ghidra loads listing segment
+`S` at `S + 0x1000`.
 
-| program | segment | stock block start | with this PR | routine after analysis |
+**It fixes the case it targets in both programs.** Each has a one-paragraph segment holding an
+empty far procedure at offset `0000`, followed by zero padding:
+
+- `2138:0000` in goal: `PUSH BP; MOV BP,SP; MOV SP,BP; POP BP; RETF` (7 bytes);
+- `2316:0000` in One-Nil: `PUSH BP; MOV BP,SP; LEAVE; RETF` (5 bytes).
+
+Each is the target of exactly one relocated `CALLF seg:0000`. The stock loader's `CB` scan moved
+each procedure into the preceding block:
+
+| program | segment | stock block start | with this PR | function after analysis, stock → PR |
 | --- | --- | --- | --- | --- |
-| goal (version 2) | `2138` (Ghidra `3138`) | `3138:0007`; 7 bytes joined to `2771` | `3138:0000` | `FUN_3138_0000`, CS `3138` (stock: `FUN_2771_9c70`, CS `2771`) |
-| One-Nil | `2316` (Ghidra `3316`) | `3316:0005`; 5 bytes joined to `2b55` | `3316:0000` | `FUN_3316_0000`, CS `3316` (stock: `FUN_2b55_7c10`, CS `2b55`) |
+| goal | `2138` (Ghidra `3138`) | `3138:0007`; 7 bytes joined to the block at `2771:0000` | `3138:0000` | `FUN_2771_9c70`, CS `2771` → `FUN_3138_0000`, CS `3138` |
+| One-Nil | `2316` (Ghidra `3316`) | `3316:0005`; 5 bytes joined to the block at `2b55:0000` | `3316:0000` | `FUN_2b55_7c10`, CS `2b55` → `FUN_3316_0000`, CS `3316` |
 
-**It also moves one boundary that the stock loader had right.** In One-Nil, segment `245A`
-(Ghidra `345a`):
+**It also moves one segment start that the stock loader had right.** This is One-Nil segment
+`245A` (Ghidra `345a`):
 
-- The only far reference into the segment is `CALLF 245A:000D`, the unit's initialisation
-  routine, called from the main program.
-- Offset `0000` holds a 13-byte near helper: `PUSH BP; MOV BP,SP; MOV AX,0xFF; CALLF ...;
-  POP BP; RET`. It is reached by a near `JMP 0000` at `245A:0174`, inside the same segment.
-- The preceding segment `232A` ends with `RETF` and zero padding to the paragraph boundary.
+- The segment's only relocation is the `CALLF 245A:000D` at `0000:000A`, in the entry routine.
+- Offset `0000` holds a 13-byte near routine: `PUSH BP; MOV BP,SP; MOV AX,0x00FF;
+  CALLF 26C9:0116; POP BP; RET`. A near `JMP 0000` at `245A:0174`, in the same segment, reaches it.
+- The preceding segment `232A` ends with a `RETF` at `232A:12F3` and twelve `00` bytes to the
+  paragraph boundary.
 
-With no far return below `000D`, the PR cuts at `000D` and joins the helper to `232A`'s block. It
-becomes `FUN_332a_1300` with CS `332a`, and the intra-segment `JMP` at `345a:0174` now references
-a function in another segment's block. The stock loader keeps the segment whole.
+No far return lies below `000D`, so the PR cuts at `000D` and joins the 13 bytes to `232A`'s
+block. After analysis the routine is `FUN_332a_1300` with CS `332a`. The `JMP` at `345a:0174` now
+has its flow reference into the other segment's block (`332a:1300`); on the control build it
+points to `345a:0000`. The stock loader leaves `245A` whole.
 
-Totals over the 27 segment blocks, including the two data segments:
+Totals over the 27 initialized segment blocks (25 code segments and 2 data segments):
 
 | | count |
 | --- | --- |
-| boundaries changed by the PR | 3 (one segment start each, plus the predecessor's length) |
+| segment starts changed by the PR (each also changes the preceding block's length) | 3 |
 | changed correctly | 2 |
 | changed incorrectly | 1 |
-| stock boundaries that are wrong and that the PR leaves wrong | 0 |
-| changes from the new `CA` match | 0 |
+| segment starts wrong on both builds | 0 |
+| cuts caused by the new `CA` match | 0 |
 
-Only one branch of the new logic misfired: **cut at the far target when no far return precedes
-it**. Two options, which I haven't tested on these programs:
+The ground truth is a disassembly listing in which every segment's own code or constants start at
+offset `0000`.
 
-1. Take that branch only when the bytes just before the segment's paragraph don't look like a
-   finished predecessor. In this case they are a `RET`/`RETF` followed only by padding
-   (`00`/`90`). A predecessor whose code runs into the next paragraph, as with a jump tail, has
-   no such padding.
-2. Drop that branch and cut only after a far return. This is simpler, but it gives up the
-   jump-tail case the PR description mentions.
+In these two programs, the PR made one cut of its own, in `245A`, and that cut was wrong. It
+came from the "cut at the far target when no far return precedes it" rule. The two fixes came
+from the "a target at offset 0 keeps the block whole" rule. Two possible refinements, neither
+tested:
+
+1. Apply the cut-at-target rule only when the bytes just before the segment's paragraph don't
+   look like a finished predecessor. Here they are a `RETF` followed only by `00` bytes. A
+   predecessor whose code runs on into the next paragraph, such as a jump tail, would not end
+   in padding.
+2. Drop the cut-at-target rule and cut only after a far return. This is simpler, but it gives up
+   the jump-tail case described in the PR.
