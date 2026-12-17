@@ -249,6 +249,69 @@ Residual risks it recorded:
   flat language now gets the page formula instead of the mask.
 - **Repeated `66 66`.** This toggles `opsize` back, which is existing Ghidra behaviour.
 
+## Evaluation of upstream PR #9849 (defect B)
+
+PR #9849, "MzLoader: start a segment block at its lowest far CALL/JMP target", is by an
+outside contributor: head `6da503c8cb`, open, Loader/MZ, Triage, with no maintainer review.
+
+It was evaluated as a local, unpushed cherry-pick onto the GP-5427 fix branch. The fix branch is
+included so that branch decoding matches 12.2 and the loader change is isolated. Only `Base.jar`
+was rebuilt; it differs from master's only in the `MzLoader` classes.
+
+**What it does.** For each relocated segment it finds the lowest far `CALL`/`JMP ptr16:16`
+(`9A`/`EA`) target offset, from relocations whose site is 3 bytes after such an opcode. Then:
+
+- it cuts after the last `RETF` or `RETF imm16` (`CA iw`) that lies before that target in the
+  block's first paragraph;
+- if the target is inside the paragraph and no far return precedes it, it cuts at the target;
+- a target at offset 0 keeps the block whole;
+- without any far target it falls back to the old 16-byte scan, which now also matches `CA`.
+
+**E041 fixtures** (`results/pr9849-6da503c8cb-on-fix/`). The segment-start defect is fixed:
+`CODE_1` starts at `1010:0000`, and the 7-byte routine is `FUN_1010_0000` with CS `1010`. Every
+other table is byte-identical to the fix build.
+
+**Original-game cases**, inferred from the public listings, not executed:
+
+- Goal2 `code/seg_0000_01.asm` has `0014  9A 00 00 38 21  call far 2138:0000`.
+- One-Nil `code/seg_0000_01.asm` has `0019  9A 00 00 16 23  call far 2316:0000`.
+
+Both are relocated direct far calls to offset 0, so #9849 keeps both blocks whole. An owner run on
+the private executables is still needed to confirm this and to diff every other segment.
+
+**Supplementary edge cases** (`tools/make_segment_fixtures.py`, loader only,
+`results/segment-fixtures/verdicts.tsv`):
+
+| case | truth | 12.2 / master | #9849 |
+| --- | --- | --- | --- |
+| `tail-retf`: previous far routine ends `CB` at offset 3 of the next frame; next target `0012:0004` | `1012:0004` | correct | correct |
+| `tail-retf-imm`: same, ending in `CA 04 00` | `1012:0004` | wrong (`1012:0000`) | **correct** |
+| `tail-jmp`: previous routine ends with a near `JMP`; next target `0012:0006` | `1012:0006` | wrong (`1012:0000`) | **correct** |
+| `data-cb`: data segment (only `MOV AX,seg`) with `CB` at offset 2 | `1020:0000` | wrong (3 bytes moved) | wrong |
+| `data-ca`: data segment with `CA` at offset 1 | `1020:0000` | correct | **wrong (new)** |
+| `near-helper-first`: near helper at `0020:0000`; first far target `0020:0004` | `1020:0000` | correct | **wrong (new)** |
+| `far-pointer-only`: 7-byte far routine at `0020:0000`, reached only through a relocated far pointer | `1020:0000` | wrong | wrong |
+
+Assessment:
+
+- #9849 fixes the class that matters for both games (a short far routine at offset 0 reached by a
+  relocated `CALLF`). It also fixes `RETF imm16` and jump tails.
+- It adds two misattribution classes that the old scan did not have:
+  - `CA` bytes in segments with no far-call evidence, typically data;
+  - code below a segment's lowest far target that isn't a predecessor's tail.
+- Without far-call evidence it is still the old byte scan, so the data and far-pointer cases stay
+  wrong.
+
+These are review points for #9849, not reasons to write a competing patch. Two refinements
+look worth suggesting:
+
+1. Don't extend the fallback scan to `CA`.
+2. When cutting at a far target without a preceding far return, require some further evidence
+   that the bytes below it are the previous segment's, for example that they continue code
+   reachable from the previous block.
+
+How often each case occurs in real programs is unmeasured.
+
 ## Implications for the contribution plan (not decided here)
 
 1. Before any older defect, the GP-5427 regression is the most time-sensitive and most broadly
@@ -258,8 +321,9 @@ Residual risks it recorded:
    #9856 (context), #10346 (segmented address) and #8521/#9703 (CS register). A further
    independent patch would duplicate open work. Independent fixtures and measurements of those
    designs may be more valuable.
-3. Defect B is the subject of open PR #9849. That PR's approach (far-target evidence) matches
-   what the fixture shows. Validating it against these fixtures is the first step.
+3. Defect B is the subject of open PR #9849. Its approach (far-target evidence) fixes the E041
+   fixture and, by the public listings, both original-game cases. It also changes the behaviour
+   for segments without that evidence; see the evaluation above.
 4. CONTRIBUTING.md asks for AI-assisted tests only where they extend an existing test file.
    Upstream currently has no MzLoader tests and no real-mode decoder tests.
 
@@ -281,6 +345,14 @@ Residual risks it recorded:
 research/dos-real-mode/tools/fetch_fixtures.sh /tmp/dos-fixtures
 JAVA_HOME=/path/to/jdk-25 research/dos-real-mode/tools/run_probes.sh \
   /path/to/ghidra_install /tmp/dos-fixtures /tmp/dos-results
+```
+
+Supplementary MZ segment-start cases (loader only):
+
+```bash
+python3 research/dos-real-mode/tools/make_segment_fixtures.py /tmp/seg-fixtures
+JAVA_HOME=/path/to/jdk-25 research/dos-real-mode/tools/run_segment_probes.sh \
+  /path/to/ghidra_install /tmp/seg-fixtures /tmp/seg-results/<build-label>
 ```
 
 `fetch_fixtures.sh` downloads the fixtures at the pinned commit and regenerates them with

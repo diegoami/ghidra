@@ -1,0 +1,8 @@
+case	frame	first_own_offset	sha256	description
+tail-retf	0012	4	fa89c854d6b918a37fdbe9af385939d9e41304fb3165f3f913ed96330ad43942	Previous far routine ends with RETF inside the next frame's first paragraph.
+tail-retf-imm	0012	4	15e3ab555df7290bb732690792403360ac4ddc9c4624f005cafb50022eb276a8	Previous far routine ends with RETF imm16 (CA iw) inside the next frame's paragraph.
+tail-jmp	0012	6	882e79443698113230bc3f1ed59a43e6cd7616b1d13c230c99c52dc4073f1c9d	Previous far routine ends with a near JMP inside the next frame's paragraph.
+data-cb	0020	0	599eac0ba57d5c154765472d7e3d0fb941d1ff034b64ea01dfd03f86748d29d9	A data segment, named only by MOV AX,seg, whose first bytes include 0xCB.
+data-ca	0020	0	690b61f9e5f4743c7d5edb45dca9b2629f8b68d3d43875a250b5104fa572de7d	A data segment, named only by MOV AX,seg, whose first bytes include 0xCA.
+near-helper-first	0020	0	91d199e1cad0666e95c83867d59d066be105bd2e8d93360362feaedd775afcfb	Segment starts with a near helper; its first far-called routine is at offset 4.
+far-pointer-only	0020	0	b4028efb6570272814660d0e28abb91da3e856f7eeb3f7b72f829ac1f828a32f	A short far routine at offset 0 reached only through a relocated far pointer.
