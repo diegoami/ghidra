@@ -7,7 +7,7 @@ upstream, the owner posted; the table says what.
 | file | what | where it would go |
 | --- | --- | --- |
 | `01-gp5427-regression-issue.md` | bug report for the GP-5427 rel16 regression (fork issue 1) | **filed** by the owner as upstream issue 10546 on 2026-12-17; its text matches this draft |
-| `02-gp5427-regression-pr.md` | description for a PR carrying the fix `ca5b673442` | a new upstream PR, opened after the issue |
+| `02-gp5427-regression-pr.md` | description for a PR carrying the fix `ca5b673442` | **opened** by the owner as upstream PR 10547 on 2026-12-17, from fork branch `x86-16-rel16-regression` |
 | `03-pr9849-review.md` | results of upstream PR 9849 on two real executables (fork issue 2) | a comment on upstream PR 9849 |
 
 Before posting:

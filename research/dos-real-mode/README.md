@@ -27,7 +27,8 @@ segment/selector part.
 
 Unless it is changed first, the regression ships in the next patch release. At the time of
 recording, no upstream issue or pull request reported it. The owner filed it as upstream issue
-10546 on 2026-12-17; the fix is on fork branch `x86-16-rel16-regression` (fork PR #5, a preview).
+10546 and opened the fix as upstream PR 10547, both on 2026-12-17. The PR comes from fork branch
+`x86-16-rel16-regression`; fork PR #5 was its preview and is closed.
 
 ## Exact revisions
 
