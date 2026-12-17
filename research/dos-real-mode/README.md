@@ -331,7 +331,7 @@ was still `1ab7dcb0bb`. There was no `Ghidra_12.2.1_build` tag. The PR 10547 hea
 `a8f9e4ceac`, and the PR 9849 head was still `6da503c8cb`.
 
 On all three items: no maintainer or author response, and no labels or assignee on 10546/10547.
-Issue 10546's stored body is truncated (see below). Replies for likely questions are drafted in
+Issue 10546's truncated body has been corrected by the owner. Replies for likely questions are drafted in
 `upstream-drafts/04-followups.md`.
 
 **Posted upstream.** The owner posted all three items under their own account, from the texts in
@@ -339,7 +339,7 @@ Issue 10546's stored body is truncated (see below). Replies for likely questions
 
 | item | what | state |
 | --- | --- | --- |
-| upstream issue 10546 | the GP-5427 regression, with the byte repro and why it is not a duplicate of 9392 or 9677 | open, no labels, no comments. **The body ends mid-sentence** at "It does not" (the search API's raw body and the page agree): the draft's last line, "involve the near `jmpRel16` targets.", is missing. The owner should edit it (`upstream-drafts/04-followups.md`, A). |
+| upstream issue 10546 | the GP-5427 regression, with the byte repro and why it is not a duplicate of 9392 or 9677 | open, no labels, no comments. The body was truncated at "It does not". The owner edited it at 03:36 UTC, and it now matches the draft exactly (checked against the search API's raw body and the rendered page). |
 | upstream PR 10547 | the `ia.sinc` fix, "Fixes #10546". Its head is fork branch `x86-16-rel16-regression`: one commit, `a8f9e4ceac`, authored by the owner with no Claude trailers, on `dcce2022b6`. Its tree is identical to `ca5b673442`. | open, maintainer edits allowed, no review |
 | comment on upstream PR 9849 | the private-game results (`results/private-games/pr9849.md`) | posted; the PR is still Triage, assigned to ryanmkurtz, with no maintainer comment |
 
