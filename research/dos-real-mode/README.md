@@ -380,6 +380,25 @@ Checked 2026-12-17 21:05 UTC, read-only.
 4. **Tests are not planned.** CONTRIBUTING.md accepts AI-assisted unit tests only where they
    extend an existing test file, and upstream has no MzLoader tests or real-mode decoder tests.
 
+**Other things that could be posted upstream** (assessed 2026-12-17 21:15 UTC; none is due now):
+
+- **PR 9849, synthetic edge cases.** `data-ca`, `data-cb` and `far-pointer-only` from
+  `results/segment-fixtures/` are not in the owner's comment. Add them only in a reply, once the
+  author responds or revises the PR, so as not to stack a second unanswered comment.
+- **PRs 10346 and 9856 (defect A) predate GP-5427.** Both change `rel16`, which on master is now
+  used only by `XBEGIN`, since GP-5427 moved near `CALL`/`JMP`/`Jcc` to `jmpRel16`. Both conflict in
+  `ia.sinc` with master `795a611813` (`git merge-tree`). A resolution that keeps master's
+  `jmpRel16` users would leave their fix unused for the branches it targets. Issue 10546 already
+  links both PRs, so their timelines show the backlink. A note to their authors is worth
+  considering only once PR 10547's fate is known, since that decides what they rebase onto.
+- **Defect A evidence.** The real-game counts (Goal2: 181 wrong flows in the forced stock run;
+  One-Nil: 286 wrong near calls) would carry weight on issue 9392 only as part of an evaluation of
+  PR 10346 or PR 9856 rebased onto master and PR 10547. The fixture part can run anywhere; the game
+  part needs the owner's machine.
+- **Downstream records, not upstream.** diegoami/rea#2, the Goal2 E041 record and
+  onenil-archaeology#598 could link upstream issue 10546 and PRs 10547 and 9849. These are the
+  owner's repositories, read-only from here.
+
 **Where the private evaluation lives.** The two-game runs exist only on the owner's WSL
 machine, in `~/pr9849-eval/`, outside every git checkout. That directory holds:
 
