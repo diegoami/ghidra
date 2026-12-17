@@ -229,6 +229,26 @@ Verification against the patched master build (`results/fix-ca5b673442/`):
 In 64-bit mode, the `66 0F 84` at `+0x109` is not decoded by 12.2, master or the fix. The
 unprefixed control `E8` before it decodes identically in all three.
 
+An independent read-only review found no correctness defect. It confirmed four points:
+
+- A `0x66` prefix toggles bit 14 (`prefix_66`, the least significant bit of `mandover`).
+- Bit 14 is otherwise written only by VEX/EVEX prefixes, and `jmpRel16` users require
+  `vexMode=0`.
+- No instruction other than the `E8`, `E9` and `0F 8x` rel16 forms changes. `XBEGIN` uses
+  `rel16` and is untouched.
+- The two constructors differ only in the target value.
+
+Residual risks it recorded:
+
+- **Real mode with a code segment that isn't 64K-aligned.** Targets are still wrong on a
+  linear 64 KiB crossing or an IP wrap. This is defect A, unchanged from 12.2 and documented in
+  the patch comment.
+- **Non-default operand-size context set by the user.** `prefix_66` stands in for "operand
+  size differs from the segment default". In a USE32 region of a 16-bit language, a `66`-prefixed
+  rel16 branch is still masked into segment/selector `0000`, as on master. A USE16 region in a
+  flat language now gets the page formula instead of the mask.
+- **Repeated `66 66`.** This toggles `opsize` back, which is existing Ghidra behaviour.
+
 ## Implications for the contribution plan (not decided here)
 
 1. Before any older defect, the GP-5427 regression is the most time-sensitive and most broadly
